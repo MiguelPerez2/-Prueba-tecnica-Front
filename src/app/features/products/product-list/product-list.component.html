@@ -1,0 +1,236 @@
+<div class="min-h-screen bg-linear-to-b from-slate-100 via-slate-100 to-pink-50/60 px-4 py-8">
+  <section class="mx-auto max-w-6xl space-y-6">
+    <header
+      class="flex flex-col gap-4 rounded-2xl bg-white/95 p-6 shadow-lg ring-1 ring-slate-200 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-pink-700">Inventario</p>
+        <h1 class="mt-2 text-2xl font-bold text-slate-900">Gestión de productos</h1>
+      </div>
+
+      <a
+        routerLink="/productos/nuevo"
+        class="inline-flex items-center justify-center rounded-xl bg-pink-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-pink-700"
+      >
+        Nuevo producto
+      </a>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="rounded-2xl bg-white p-6 text-sm text-slate-600 shadow ring-1 ring-slate-200">
+        Cargando productos...
+      </div>
+    } @else {
+      @if (productsCount() === 0) {
+        <div class="rounded-2xl bg-white p-8 text-center text-sm text-slate-600 shadow ring-1 ring-slate-200">
+          No hay productos registrados.
+        </div>
+      } @else {
+        <div class="space-y-4">
+          @for (product of products(); track product.productoId) {
+            @let totalStock = getTotalStock(product);
+            <details
+              class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 open:shadow-xl open:ring-2 open:ring-pink-100"
+            >
+              <summary class="list-none cursor-pointer p-5 sm:p-6">
+                <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+                  <div class="space-y-3">
+                    <div>
+                      <h2 class="text-lg font-semibold text-slate-900">{{ product.nombre }}</h2>
+                      <p
+                        class="mt-1 max-w-3xl text-sm text-slate-600 [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] overflow-hidden"
+                      >
+                        {{ product.descripcion || 'Sin descripción' }}
+                      </p>
+                    </div>
+
+                    <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                      <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                          Stock total
+                        </p>
+                        @if (totalStock > 10) {
+                          <span
+                            class="mt-1 inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700"
+                          >
+                            {{ totalStock }} unidades
+                          </span>
+                        } @else if (totalStock < 5) {
+                          <span
+                            class="mt-1 inline-flex rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700"
+                          >
+                            {{ totalStock }} unidades
+                          </span>
+                        } @else {
+                          <span
+                            class="mt-1 inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700"
+                          >
+                            {{ totalStock }} unidades
+                          </span>
+                        }
+                      </div>
+
+                      <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                          Valor Total
+                        </p>
+                        <p class="mt-1 text-sm font-semibold text-slate-900">
+                          {{ getTotalValue(product.detalles) | currency: 'USD' : 'symbol' : '1.2-2' }}
+                        </p>
+                      </div>
+
+                      <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                          Proveedores
+                        </p>
+                        <p class="mt-1 text-sm font-semibold text-slate-900">
+                          {{ product.detalles.length }} registros
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col gap-2 sm:items-end">
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                      <a
+                        [routerLink]="['/productos', product.productoId, 'editar']"
+                        (click)="$event.stopPropagation()"
+                        class="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
+                      >
+                        Editar
+                      </a>
+                      <button
+                        type="button"
+                        [disabled]="isDeleting(product.productoId)"
+                        (click)="$event.stopPropagation(); deleteProduct(product)"
+                        class="inline-flex min-h-9 items-center justify-center rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {{ isDeleting(product.productoId) ? 'Eliminando...' : 'Eliminar' }}
+                      </button>
+                    </div>
+
+                    <span
+                      class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500"
+                    >
+                      Ver detalle
+                      <svg
+                        viewBox="0 0 24 24"
+                        class="h-4 w-4 transition-transform duration-300 group-open:rotate-180"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </span>
+                  </div>
+                </div>
+              </summary>
+
+              <div class="grid grid-rows-[0fr] transition-all duration-300 ease-out group-open:grid-rows-[1fr]">
+                <div class="overflow-hidden border-t border-slate-100 bg-slate-50/70">
+                  <div class="hidden p-5 md:block">
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                      <table class="min-w-full divide-y divide-slate-200 text-sm">
+                        <thead
+                          class="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500"
+                        >
+                          <tr>
+                            <th class="px-4 py-3">Proveedor</th>
+                            <th class="px-4 py-3">Lote</th>
+                            <th class="px-4 py-3 text-right">Precio individual</th>
+                            <th class="px-4 py-3 text-right">Total</th>
+                            <th class="px-4 py-3 text-right">Stock lote</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                          @for (detail of product.detalles; track detail.productoDetalleId || $index) {
+                            <tr class="hover:bg-pink-50/40">
+                              <td class="px-4 py-3 font-medium text-slate-900">
+                                {{ detail.proveedor || 'Sin proveedor' }}
+                              </td>
+                              <td class="px-4 py-3">{{ detail.lote || 'Sin lote' }}</td>
+                              <td class="px-4 py-3 text-right font-semibold">
+                                {{ detail.precio | currency: 'USD' : 'symbol' : '1.2-2' }}
+                              </td>
+                              <td class="px-4 py-3 text-right font-semibold">
+                                {{ (detail.precio*detail.stock) | currency: 'USD' : 'symbol' : '1.2-2' }}
+                              </td>
+                              <td class="px-4 py-3 text-right">
+                                 <span
+                                    class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold bg-amber-100 text-amber-700"
+                                    [ngClass]="{
+                                      'bg-emerald-100 text-emerald-700':(detail.stock > 10),
+                                      'bg-red-100 text-red-700':(detail.stock < 5)
+                                    }"
+                                    >
+                                    {{ detail.stock }}
+                                  </span>
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div class="space-y-3 p-4 md:hidden">
+                    @for (detail of product.detalles; track detail.productoDetalleId || $index) {
+                      <article class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                          <div class="space-y-1">
+                            <p class="font-semibold uppercase tracking-widest text-slate-500">Proveedor</p>
+                            <p class="text-sm font-semibold text-slate-900">
+                              {{ detail.proveedor || 'Sin proveedor' }}
+                            </p>
+                          </div>
+                          <div class="space-y-1">
+                            <p class="font-semibold uppercase tracking-widest text-slate-500">Lote</p>
+                            <p class="text-sm text-slate-700">{{ detail.lote || 'Sin lote' }}</p>
+                          </div>
+                          <div class="space-y-1">
+                            <p class="font-semibold uppercase tracking-widest text-slate-500">Precio</p>
+                            <p class="text-sm font-semibold text-slate-900">
+                              {{ detail.precio | currency: 'USD' : 'symbol' : '1.2-2' }}
+                            </p>
+                          </div>
+                          <div class="space-y-1">
+                            <p class="font-semibold uppercase tracking-widest text-slate-500">Total</p>
+                            <p class="text-sm font-semibold text-slate-900">
+                              {{ (detail.precio*detail.stock)| currency: 'USD' : 'symbol' : '1.2-2' }}
+                            </p>
+                          </div>
+                          <div class="space-y-1">
+                            <p class="font-semibold uppercase tracking-widest text-slate-500">Stock</p>
+                            <span
+                              class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold bg-amber-100 text-amber-700"
+                              [ngClass]="{
+                                'bg-pink-100 text-pink-700':(detail.stock > 10),
+                                'bg-red-100 text-red-700':(detail.stock < 5)
+                              }"
+                              >
+                              {{ detail.stock }}
+                            </span>
+                          </div>
+                        </div>
+                      </article>
+                    }
+                  </div>
+                </div>
+              </div>
+            </details>
+          }
+        </div>
+      }
+    }
+  </section>
+</div>

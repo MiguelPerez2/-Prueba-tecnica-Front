@@ -1,0 +1,227 @@
+<div class="min-h-screen bg-slate-100 px-4 py-8">
+  <section class="mx-auto max-w-6xl space-y-6">
+    <header
+      class="flex flex-col gap-4 rounded-2xl bg-white p-6 shadow-lg ring-1 ring-slate-200 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-pink-700">Inventario</p>
+        <h1 class="mt-2 text-2xl font-bold text-slate-900">{{ title() }}</h1>
+        <p class="mt-1 text-sm text-slate-600">
+          Define el producto y agrega todos los proveedores necesarios.
+        </p>
+      </div>
+
+      <a
+        routerLink="/productos"
+        class="inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+      >
+        Volver al listado
+      </a>
+    </header>
+
+    @if (isLoading()) {
+      <div class="rounded-2xl bg-white p-6 text-sm text-slate-600 shadow ring-1 ring-slate-200">
+        Cargando información del producto...
+      </div>
+    } @else {
+      <form [formGroup]="productForm" (ngSubmit)="submit()" class="space-y-6">
+        <section class="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-slate-200">
+          <div class="grid gap-4 md:grid-cols-2">
+            <div class="md:col-span-1">
+              <label for="nombre" class="mb-1 block text-sm font-medium text-slate-700">Nombre</label>
+              <input
+                id="nombre"
+                type="text"
+                formControlName="nombre"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100"
+                placeholder="Ejemplo: Laptop Gamer"
+              />
+              @if (hasMainControlError('nombre', 'required')) {
+                <p class="mt-1 text-xs text-red-600">El nombre es obligatorio.</p>
+              }
+              @if (hasMainControlError('nombre', 'maxlength')) {
+                <p class="mt-1 text-xs text-red-600">Máximo 150 caracteres.</p>
+              }
+            </div>
+
+            <div class="md:col-span-1">
+              <label for="descripcion" class="mb-1 block text-sm font-medium text-slate-700">
+                Descripción
+              </label>
+              <textarea
+                id="descripcion"
+                rows="3"
+                formControlName="descripcion"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100"
+                placeholder="Descripcion opcional"
+              ></textarea>
+              @if (hasMainControlError('descripcion', 'maxlength')) {
+                <p class="mt-1 text-xs text-red-600">Máximo 500 caracteres.</p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-slate-200">
+          <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 class="text-lg font-semibold text-slate-900">Detalles por proveedor</h2>
+              <p class="text-sm text-slate-600">
+                Cada fila representa un proveedor/lote con su precio y stock.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              (click)="addDetail()"
+              class="inline-flex items-center justify-center rounded-lg border border-pink-200 bg-pink-50 px-4 py-2 text-sm font-semibold text-pink-700 transition hover:bg-pink-100"
+            >
+              Agregar proveedor
+            </button>
+          </div>
+
+          <div class="hidden md:grid md:grid-cols-12 md:gap-3 md:border-b md:border-slate-200 md:bg-slate-50 md:px-3 md:py-2 md:text-xs md:font-semibold md:uppercase md:tracking-widest md:text-slate-500">
+            <div class="md:col-span-4">Proveedor</div>
+            <div class="md:col-span-2">Lote</div>
+            <div class="md:col-span-2">Precio</div>
+            <div class="md:col-span-2">Stock</div>
+            <div class="md:col-span-2 md:text-right">Acción</div>
+          </div>
+
+          <div formArrayName="detalles" class="space-y-4 md:space-y-0 md:divide-y md:divide-slate-100">
+            @for (
+              detailFormGroup of detalles.controls;
+              track detailTrackBy(detailFormGroup, $index);
+              let index = $index
+            ) {
+              <div
+                [formGroupName]="index"
+                class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:rounded-none md:border-0 md:bg-transparent md:p-3 md:shadow-none"
+              >
+                <div class="grid gap-4 md:grid-cols-12 md:items-start md:gap-3">
+                  <div class="md:col-span-4">
+                    <p class="mb-1 text-xs font-semibold uppercase tracking-widest text-slate-500 md:hidden">
+                      Proveedor
+                    </p>
+                    <input
+                      type="text"
+                      formControlName="proveedor"
+                      class="w-full rounded-md border border-slate-300 px-2.5 py-2 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100"
+                      placeholder="Proveedor"
+                    />
+                    @if (hasDetailControlError(index, 'proveedor', 'maxlength')) {
+                      <p class="mt-1 text-xs text-red-600">Máximo 150 caracteres.</p>
+                    }
+                  </div>
+
+                  <div class="md:col-span-2">
+                    <p class="mb-1 text-xs font-semibold uppercase tracking-widest text-slate-500 md:hidden">
+                      Lote
+                    </p>
+                    <input
+                      type="text"
+                      formControlName="lote"
+                      class="w-full rounded-md border border-slate-300 px-2.5 py-2 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100"
+                      placeholder="Lote"
+                    />
+                    @if (hasDetailControlError(index, 'lote', 'maxlength')) {
+                      <p class="mt-1 text-xs text-red-600">Máximo 100 caracteres.</p>
+                    }
+                  </div>
+
+                  <div class="md:col-span-2">
+                    <p class="mb-1 text-xs font-semibold uppercase tracking-widest text-slate-500 md:hidden">
+                      Precio
+                    </p>
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      formControlName="precio"
+                      class="w-full rounded-md border border-slate-300 px-2.5 py-2 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100"
+                      placeholder="0.00"
+                    />
+                    @if (hasDetailControlError(index, 'precio', 'required')) {
+                      <p class="mt-1 text-xs text-red-600">El precio es obligatorio.</p>
+                    }
+                    @if (hasDetailControlError(index, 'precio', 'min')) {
+                      <p class="mt-1 text-xs text-red-600">Debe ser mayor a 0.</p>
+                    }
+                  </div>
+
+                  <div class="md:col-span-2">
+                    <p class="mb-1 text-xs font-semibold uppercase tracking-widest text-slate-500 md:hidden">
+                      Stock
+                    </p>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      formControlName="stock"
+                      class="w-full rounded-md border border-slate-300 px-2.5 py-2 outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100"
+                      placeholder="0"
+                    />
+                    @if (hasDetailControlError(index, 'stock', 'required')) {
+                      <p class="mt-1 text-xs text-red-600">El stock es obligatorio.</p>
+                    }
+                    @if (hasDetailControlError(index, 'stock', 'min')) {
+                      <p class="mt-1 text-xs text-red-600">No puede ser negativo.</p>
+                    }
+                  </div>
+
+                  <div class="md:col-span-2 md:flex md:justify-end">
+                    <button
+                      type="button"
+                      (click)="removeDetail(index)"
+                      [disabled]="detalles.length === 1"
+                      class="w-full rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto md:py-1.5"
+                    >
+                      Quitar
+                    </button>
+                  </div>
+
+                  @if (hasDetailGroupError(index, 'providerOrLotRequired')) {
+                    <div class="md:col-span-12">
+                      <p class="mt-1 text-xs text-red-600">Cada detalle debe incluir proveedor o lote.</p>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (hasDetailsArrayError('duplicateDetail')) {
+            <p class="mt-3 text-xs text-red-600">
+              No se permiten detalles repetidos con el mismo proveedor y lote.
+            </p>
+          }
+          @if (hasDetailsArrayError('minlength')) {
+            <p class="mt-3 text-xs text-red-600">Debes agregar al menos un detalle de inventario.</p>
+          }
+        </section>
+
+        @if (errorMessage()) {
+          <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <div class="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+          <a
+            routerLink="/productos"
+            class="inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            Cancelar
+          </a>
+          <button
+            type="submit"
+            [disabled]="isSubmitting()"
+            class="inline-flex items-center justify-center rounded-lg bg-pink-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-pink-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {{ submitLabel() }}
+          </button>
+        </div>
+      </form>
+    }
+  </section>
+</div>
